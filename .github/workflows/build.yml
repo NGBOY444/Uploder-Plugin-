@@ -14,10 +14,9 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - run: chmod +x gradlew || true
-      - run: gradle shadowJar --no-daemon
+      - uses: gradle/actions/setup-gradle@v4
+      - run: gradle shadowJar --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: UploaderPlugin-jar
           path: build/libs/UploaderPlugin-*.jar
-          
