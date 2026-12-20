@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>File Uploader - Minecraft Plugin</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: #0f131a; color: #e5e7eb; min-height: 100vh; padding: 24px 32px 100px; }
+    .header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .logo { width: 48px; height: 48px; background: #1e2532; border: 1px solid #2d3748; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+    .brand h1 { margin: 0; font-size: 22px; font-weight: 700; }
+    .badge { display: inline-block; margin-top: 4px; padding: 3px 10px; border-radius: 6px; background: #1b2230; border: 1px solid #2d3748; color: #9ca3af; font-size: 12px; }
+    .status-group { display: flex; align-items: center; gap: 28px; }
+    .status-pill { background: #102a1d; color: #34d399; border: 1px solid #165e3a; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; }
+    .meta { font-size: 12px; color: #9ca3af; margin-top: 6px; }
+    .meta a { color: #60a5fa; text-decoration: none; cursor: pointer; }
+    .storage { min-width: 220px; font-size: 12px; color: #9ca3af; }
+    .storage-title { color: #e5e7eb; font-weight: 600; margin-bottom: 4px; font-size: 13px; }
+    .bar { height: 6px; background: #262e3d; border-radius: 999px; margin-top: 6px; overflow: hidden; }
+    .bar-fill { height: 100%; background: #22c55e; width: 0%; transition: width 0.3s; }
+
+    .panel { background: #161b24; border: 1px solid #262e3d; border-radius: 14px; overflow: visible; }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid #262e3d; gap: 12px; flex-wrap: wrap; }
+    .breadcrumbs { font-size: 14px; color: #9ca3af; }
+    .breadcrumbs span { color: #60a5fa; cursor: pointer; }
+    .breadcrumbs span:hover { text-decoration: underline; }
+    .search { background: #0f131a; border: 1px solid #2d3748; color: #e5e7eb; padding: 8px 12px; border-radius: 8px; width: 220px; font-size: 13px; outline: none; }
+    .search:focus { border-color: #60a5fa; }
+
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; font-size: 12px; color: #9ca3af; font-weight: 500; padding: 12px 20px; border-bottom: 1px solid #262e3d; }
+    td { padding: 13px 20px; font-size: 14px; border-bottom: 1px solid #1f2633; position: relative; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #1b2230; }
+    .name-cell { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+    .name-cell .icon { font-size: 18px; width: 24px; text-align: center; }
+    .more-btn { background: transparent; border: none; color: #9ca3af; cursor: pointer; padding: 4px 10px; border-radius: 6px; font-size: 16px; }
+    .more-btn:hover { background: #2d3748; color: #fff; }
+
+    .dropdown { position: fixed; background: #1c222e; border: 1px solid #323c4e; border-radius: 10px; padding: 6px; min-width: 150px; box-shadow: 0 12px 30px rgba(0,0,0,0.5); z-index: 1000; display: none; }
+    .dropdown.open { display: block; }
+    .dropdown button { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; background: transparent; border: none; color: #e5e7eb; padding: 9px 12px; border-radius: 6px; font-size: 13px; cursor: pointer; }
+    .dropdown button:hover:not(:disabled) { background: #2b3446; }
+    .dropdown button:disabled { color: #6b7280; cursor: not-allowed; }
+    .dropdown button.danger { color: #f87171; }
+
+    .fab-wrap { position: fixed; bottom: 28px; right: 28px; z-index: 900; }
+    .fab { width: 54px; height: 54px; border-radius: 50%; background: #facc15; color: #111827; border: none; font-size: 28px; font-weight: 500; cursor: pointer; box-shadow: 0 8px 24px rgba(250,204,21,0.3); display: flex; align-items: center; justify-content: center; }
+    .fab:hover { background: #eab308; }
+    .fab-menu { position: absolute; bottom: 66px; right: 0; background: #1c222e; border: 1px solid #323c4e; border-radius: 10px; padding: 6px; min-width: 170px; box-shadow: 0 12px 30px rgba(0,0,0,0.5); display: none; }
+    .fab-menu.open { display: block; }
+    .fab-menu button { display: flex; align-items: center; gap: 10px; width: 100%; background: transparent; border: none; color: #e5e7eb; padding: 10px 12px; border-radius: 6px; font-size: 13px; cursor: pointer; text-align: left; }
+    .fab-menu button:hover { background: #2b3446; }
+    .empty { padding: 36px; text-align: center; color: #6b7280; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="brand">
+      <div class="logo">📦</div>
+      <div>
+        <h1>File Uploader</h1>
+        <div class="badge" id="serverBadge">Paper 1.21.4 Plugin</div>
+      </div>
+    </div>
+    <div class="status-group">
+      <div>
+        <span class="status-pill">● Status: Connected</span>
+        <div class="meta">Logged in as Admin • <a id="logoutBtn">Logout</a></div>
+      </div>
+      <div class="storage">
+        <div class="storage-title">Storage</div>
+        <div id="storageText">Total Storage Used: --</div>
+        <div class="bar"><div class="bar-fill" id="storageBar"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="toolbar">
+      <div class="breadcrumbs" id="breadcrumbs"></div>
+      <input type="text" class="search" id="searchInput" placeholder="Search files..." />
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Size</th>
+          <th>Type</th>
+          <th>Modified</th>
+          <th style="width: 56px;"></th>
+        </tr>
+      </thead>
+      <tbody id="fileRows"></tbody>
+    </table>
+    <div class="empty" id="emptyState" style="display:none;">This folder is empty. Click + to upload or create files.</div>
+  </div>
+
+  <!-- Row Context Menu (⋯) -->
+  <div class="dropdown" id="rowMenu">
+    <button class="danger" id="actDelete">🗑 Delete</button>
+    <button id="actCopy">📋 Copy</button>
+    <button id="actPaste">📄 Paste</button>
+    <button id="actRename">✏️ Rename</button>
+  </div>
+
+  <!-- Floating Action Button (+) -->
+  <div class="fab-wrap">
+    <div class="fab-menu" id="fabMenu">
+      <button id="btnUpload">⬆️ Upload File</button>
+      <button id="btnCreateFile">📄 Create File</button>
+      <button id="btnCreateFolder">📁 Create Folder</button>
+    </div>
+    <button class="fab" id="fabBtn" title="Add">+</button>
+  </div>
+  <input type="file" id="fileInput" multiple hidden />
+
+  <script>
+    let currentPath = '';
+    let allItems = [];
+    let clipboardPath = null;
+    let selectedItem = null;
+
+    const rowMenu = document.getElementById('rowMenu');
+    const fabMenu = document.getElementById('fabMenu');
+    const fileInput = document.getElementById('fileInput');
+
+    function formatBytes(bytes) {
+      if (bytes === 0) return '0 B';
+      const k = 1024, sizes = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return (bytes / Math.pow(k, i)).toFixed(i === 0 ? 0 : 1) + ' ' + sizes[i];
+    }
+
+    function timeAgo(ms) {
+      const diff = Math.floor((Date.now() - ms) / 1000);
+      if (diff < 60) return 'Just now';
+      if (diff < 3600) return Math.floor(diff / 60) + ' min ago';
+      if (diff < 86400) return Math.floor(diff / 3600) + ' hours ago';
+      return Math.floor(diff / 86400) + ' days ago';
+    }
+
+    function closeMenus() {
+      rowMenu.classList.remove('open');
+      fabMenu.classList.remove('open');
+    }
+    document.addEventListener('click', closeMenus);
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, opts);
+      if (res.status === 401) { location.href = '/login.html'; return null; }
+      return res;
+    }
+
+    async function loadInfo() {
+      const res = await api('/api/info');
+      if (!res) return;
+      const data = await res.json();
+      document.getElementById('serverBadge').textContent = `Paper 1.21.4 Plugin • Running on port ${data.port}`;
+      const pct = Math.min(100, Math.round((data.usedBytes / data.limitBytes) * 100));
+      document.getElementById('storageText').textContent =
+        `Total Storage Used: ${formatBytes(data.usedBytes)} / ${formatBytes(data.limitBytes)} (${pct}%)`;
+      document.getElementById('storageBar').style.width = pct + '%';
+    }
+
+    function renderBreadcrumbs() {
+      const bc = document.getElementById('breadcrumbs');
+      bc.innerHTML = '';
+      const parts = ['Root', 'plugins', 'UploaderPlugin', ...(currentPath ? currentPath.split('/') : [])];
+      parts.forEach((p, idx) => {
+        const span = document.createElement('span');
+        span.textContent = p;
+        if (idx >= 2) {
+          const target = parts.slice(3, idx + 1).join('/');
+          span.onclick = () => loadFiles(target);
+        } else {
+          span.style.color = '#60a5fa';
+          span.onclick = () => loadFiles('');
+        }
+        bc.appendChild(span);
+        if (idx < parts.length - 1) bc.append(' / ');
+      });
+    }
+
+    function renderTable() {
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      const tbody = document.getElementById('fileRows');
+      const filtered = allItems.filter(i => i.name.toLowerCase().includes(q));
+      tbody.innerHTML = '';
+      document.getElementById('emptyState').style.display = filtered.length ? 'none' : 'block';
+
+      filtered.forEach(item => {
+        const tr = document.createElement('tr');
+        const icon = item.isDir ? '📁' : (/\.(png|jpg|jpeg|gif|webp)$/i.test(item.name) ? '🖼️' : '📄');
+        tr.innerHTML = `
+          <td><div class="name-cell"><span class="icon">${icon}</span><span>${item.name}</span></div></td>
+          <td>${formatBytes(item.size)}</td>
+          <td>${item.type}</td>
+          <td>${timeAgo(item.modified)}</td>
+          <td style="text-align:right;"><button class="more-btn">⋯</button></td>
+        `;
+        if (item.isDir) {
+          tr.querySelector('.name-cell').onclick = () => loadFiles(currentPath ? `${currentPath}/${item.name}` : item.name);
+        }
+        tr.querySelector('.more-btn').onclick = (e) => {
+          e.stopPropagation();
+          closeMenus();
+          selectedItem = item;
+          document.getElementById('actPaste').disabled = !clipboardPath;
+          const rect = e.target.getBoundingClientRect();
+          rowMenu.style.top = (rect.bottom + 4) + 'px';
+          rowMenu.style.left = (rect.right - 150) + 'px';
+          rowMenu.classList.add('open');
+        };
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function loadFiles(path = currentPath) {
+      currentPath = path;
+      renderBreadcrumbs();
+      const res = await api('/api/files?path=' + encodeURIComponent(path));
+      if (!res) return;
+      const data = await res.json();
+      allItems = data.items;
+      renderTable();
+      loadInfo();
+    }
+
+    document.getElementById('searchInput').addEventListener('input', renderTable);
+    document.getElementById('fabBtn').onclick = (e) => { e.stopPropagation(); const open = fabMenu.classList.contains('open'); closeMenus(); if (!open) fabMenu.classList.add('open'); };
+    document.getElementById('logoutBtn').onclick = async () => { await api('/api/logout', { method: 'POST' }); location.href = '/login.html'; };
+
+    // + Menu Actions
+    document.getElementById('btnUpload').onclick = () => fileInput.click();
+    fileInput.onchange = async () => {
+      if (!fileInput.files.length) return;
+      const fd = new FormData();
+      fd.append('path', currentPath);
+      for (const f of fileInput.files) fd.append('files', f);
+      await api('/api/upload', { method: 'POST', body: fd });
+      fileInput.value = '';
+      loadFiles();
+    };
+
+    document.getElementById('btnCreateFile').onclick = async () => {
+      const name = prompt('New file name (e.g. notes.txt):');
+      if (!name) return;
+      await api('/api/create-file', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: currentPath, name }) });
+      loadFiles();
+    };
+
+    document.getElementById('btnCreateFolder').onclick = async () => {
+      const name = prompt('New folder name:');
+      if (!name) return;
+      await api('/api/create-folder', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: currentPath, name }) });
+      loadFiles();
+    };
+
+    // ⋯ Menu Actions
+    document.getElementById('actDelete').onclick = async () => {
+      if (!selectedItem || !confirm(`Delete "${selectedItem.name}"?`)) return;
+      const target = currentPath ? `${currentPath}/${selectedItem.name}` : selectedItem.name;
+      await api('/api/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ target }) });
+      loadFiles();
+    };
+
+    document.getElementById('actCopy').onclick = () => {
+      if (!selectedItem) return;
+      clipboardPath = currentPath ? `${currentPath}/${selectedItem.name}` : selectedItem.name;
+    };
+
+    document.getElementById('actPaste').onclick = async () => {
+      if (!clipboardPath) return;
+      await api('/api/paste', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ source: clipboardPath, destDir: currentPath }) });
+      loadFiles();
+    };
+
+    document.getElementById('actRename').onclick = async () => {
+      if (!selectedItem) return;
+      const newName = prompt('Rename to:', selectedItem.name);
+      if (!newName || newName === selectedItem.name) return;
+      const target = currentPath ? `${currentPath}/${selectedItem.name}` : selectedItem.name;
+      await api('/api/rename', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ target, newName }) });
+      loadFiles();
+    };
+
+    loadFiles('');
+  </script>
+</body>
+</html>
