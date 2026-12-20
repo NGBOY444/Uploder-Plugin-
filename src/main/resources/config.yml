@@ -1,0 +1,8 @@
+# Port allocated by your Minecraft host (e.g., extra port)
+port: 10651
+
+# Password to access the web panel (change this!)
+password: "admin"
+
+# Display limit for the storage bar (in MB)
+storage-limit-mb: 5120
