@@ -1,0 +1,6 @@
+name: UploaderPlugin
+version: 1.0.0
+main: com.example.uploader.UploaderPlugin
+api-version: '1.21'
+author: YourName
+description: Embedded web file manager for Paper 1.21.4
