@@ -15,8 +15,15 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
-      - run: gradle shadowJar --no-daemon --stacktrace
+      - name: Build JAR
+        run: |
+          set -o pipefail
+          gradle shadowJar --no-daemon --stacktrace 2>&1 | tee build.log
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: UploaderPlugin-jar
-          path: build/libs/UploaderPlugin-*.jar
+          name: build-outputs
+          path: |
+            build/libs/UploaderPlugin-*.jar
+            build.log
+            
